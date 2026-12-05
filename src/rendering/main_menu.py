@@ -1,74 +1,36 @@
-"""Render the main menu and translate button clicks into game actions."""
+"""The main menu: title + 4 buttons."""
 
-import pygame
+from .font import draw_text_centered
+from .screen import Color, Event, Screen
+from .widgets import Button, ButtonList
+
+YELLOW: Color = (255, 255, 0)
+GREY: Color = (150, 150, 150)
 
 
 class MainMenu:
-    """Draw the main menu and detect which option the user selects."""
+    """First screen of the game."""
 
-    WHITE = (255, 255, 255)
-    LIGHT = (170, 170, 170)
-    DARK = (100, 100, 100)
-    YELLOW = (255, 255, 0)
-    BG = (60, 25, 60)
-
-    def __init__(self, screen: pygame.Surface) -> None:
-        """Create the menu buttons and load their fonts."""
+    def __init__(self, screen: Screen) -> None:
+        """Place the buttons in a column in the middle of the window."""
         self.screen = screen
-        self.width, self.height = self.screen.get_size()
-        self.font_title = pygame.font.Font(
-            "assets/PressStart2P-Regular.ttf", 40
-        )
-        self.font_body = pygame.font.Font("assets/joystix monospace.otf", 30)
-        self.font_body2 = pygame.font.Font("assets/Silkscreen-Bold.ttf", 20)
-        button_width, button_height = 140, 50
-        spacing = 80
-        center_x = self.width // 2
-        start_y = self.height // 2 - int(spacing * 1.5)
+        cx = screen.width // 2
+        self.buttons = ButtonList([
+            Button("PLAY", "PLAY", cx, 300),
+            Button("INSTRUCTIONS", "INSTRUCTIONS", cx, 380),
+            Button("HIGHSCORES", "HIGHSCORES", cx, 460),
+            Button("EXIT", "EXIT", cx, 540),
+        ])
 
-        self.start_button = pygame.Rect(0, 0, button_width, button_height)
-        self.start_button.center = (center_x, start_y)
-        self.exit_button = pygame.Rect(0, 0, button_width, button_height)
-        self.exit_button.center = (center_x, start_y + spacing)
-        self.highscores_button = pygame.Rect(0, 0, button_width, button_height)
-        self.highscores_button.center = (center_x, start_y + spacing * 2)
-        self.instructions = pygame.Rect(0, 0, button_width, button_height)
-        self.instructions.center = (center_x, start_y + spacing * 3)
+    def clicked(self, events: list[Event]) -> str | None:
+        """PLAY / INSTRUCTIONS / HIGHSCORES / EXIT, or None."""
+        return self.buttons.clicked(events)
 
-    def handle_event(
-        self, event: pygame.event.Event, mouse: tuple[int, int]
-    ) -> str | None:
-        """Return the selected action when the user clicks a menu button."""
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            if self.start_button.collidepoint(mouse):
-                return "PLAY"
-            if self.exit_button.collidepoint(mouse):
-                return "EXIT"
-            if self.highscores_button.collidepoint(mouse):
-                return "HIGHSCORES"
-            if self.instructions.collidepoint(mouse):
-                return "INSTRUCTIONS"
-        return None
-
-    def draw(self, mouse: tuple[int, int]) -> None:
-        """Draw the menu buttons and their labels."""
-        self.screen.fill((0, 0, 0))
-        buttons = (
-            self.start_button,
-            self.exit_button,
-            self.highscores_button,
-            self.instructions,
-        )
-        for button in buttons:
-            color = self.LIGHT if button.collidepoint(mouse) else self.DARK
-            pygame.draw.rect(self.screen, color, button)
-
-        labels = (
-            ("PLay", self.start_button),
-            ("View Hightscores", self.highscores_button),
-            ("Instructions", self.instructions),
-            ("Exit", self.exit_button),
-        )
-        for label, button in labels:
-            text = self.font_title.render(label, True, self.YELLOW)
-            self.screen.blit(text, text.get_rect(center=button.center))
+    def draw(self) -> None:
+        """Draw the whole menu."""
+        self.screen.clear()
+        cx = self.screen.width // 2
+        draw_text_centered(self.screen, "PAC-MAN", cx, 150, YELLOW, 10)
+        self.buttons.draw(self.screen)
+        draw_text_centered(self.screen, "ARROWS OR WASD TO MOVE - P TO PAUSE",
+                           cx, self.screen.height - 60, GREY, 2)

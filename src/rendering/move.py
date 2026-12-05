@@ -1,58 +1,67 @@
-"""Interpolate sprite movement and measure collisions during a frame."""
+"""Smooth sprite movement between two cells, and collision distance.
 
-import pygame
-from pygame.math import Vector2
+Points are plain (x, y) tuples: pygame.math.Vector2 has no MLX equivalent.
+"""
+
+from .screen import ticks
+
+Point = tuple[float, float]
 
 
 class Mover:
-    """Interpolate a sprite between grid cells over a fixed duration."""
+    """Slide a sprite from ``start`` to ``target`` in ``duration`` ms."""
 
-    def __init__(self, pos: tuple[float, float], duration: int) -> None:
-        """Initialize the sprite at ``pos`` with a movement duration."""
-        self.start = Vector2(pos)
-        self.target = Vector2(pos)
-        self.pos = Vector2(pos)
-        self.previous = Vector2(pos)   # position on the previous frame
+    def __init__(self, pos: Point, duration: int) -> None:
+        """Place the sprite at ``pos``, not moving."""
+        self.start = pos
+        self.target = pos
+        self.pos = pos
+        self.previous = pos   # position on the previous frame
         self.duration = duration
-        self.t0 = pygame.time.get_ticks() - duration
+        self.t0 = ticks() - duration
 
-    def set_target(self, new_target: tuple[float, float], now: int) -> None:
-        """Begin moving toward a new pixel position at time ``now``."""
-        target = Vector2(new_target)
-        if target == self.target:
+    def set_target(self, new_target: Point, now: int) -> None:
+        """Start moving toward ``new_target`` at time ``now``."""
+        if new_target == self.target:
             return
-        self.start = Vector2(self.pos)
-        self.target = target
+        self.start = self.pos
+        self.target = new_target
         self.t0 = now
 
-    def snap(self, pos: tuple[float, float], now: int) -> None:
-        """Move instantly to ``pos`` without interpolating across the maze."""
-        self.start = Vector2(pos)
-        self.target = Vector2(pos)
-        self.pos = Vector2(pos)
-        self.previous = Vector2(pos)
+    def snap(self, pos: Point, now: int) -> None:
+        """Jump to ``pos`` at once, without sliding."""
+        self.start = self.target = self.pos = self.previous = pos
         self.t0 = now - self.duration
 
     def progress(self, now: int) -> float:
-        """Return movement progress from start (0.0) to arrival (1.0)."""
+        """0.0 = just left the start, 1.0 = arrived."""
         return max(0.0, min(1.0, (now - self.t0) / self.duration))
 
-    def update(self, now: int) -> Vector2:
-        """Advance the sprite and return its current pixel location."""
+    def update(self, now: int) -> Point:
+        """Compute where the sprite is now (a straight line, start -> end)."""
+        t = self.progress(now)
         self.previous = self.pos
-        self.pos = self.start.lerp(self.target, self.progress(now))
+        self.pos = (
+            self.start[0] + (self.target[0] - self.start[0]) * t,
+            self.start[1] + (self.target[1] - self.start[1]) * t,
+        )
         return self.pos
 
 
-def closest_distance(a_from: Vector2, a_to: Vector2,
-                     b_from: Vector2, b_to: Vector2) -> float:
+def closest_distance(a_from: Point, a_to: Point,
+                     b_from: Point, b_to: Point) -> float:
     """Smallest distance between two sprites moving during the same frame.
 
     Checking the whole movement instead of only the end positions means a
     slow frame cannot make two sprites jump over each other.
     """
-    gap = a_from - b_from
-    closing = (a_to - a_from) - (b_to - b_from)
-    speed = closing.length_squared()
-    t = 0.0 if speed == 0 else max(0.0, min(1.0, -gap.dot(closing) / speed))
-    return (gap + closing * t).length()
+    gap_x, gap_y = a_from[0] - b_from[0], a_from[1] - b_from[1]
+    close_x = (a_to[0] - a_from[0]) - (b_to[0] - b_from[0])
+    close_y = (a_to[1] - a_from[1]) - (b_to[1] - b_from[1])
+    speed = close_x * close_x + close_y * close_y
+    t = 0.0
+    if speed != 0:
+        t = -(gap_x * close_x + gap_y * close_y) / speed
+        t = max(0.0, min(1.0, t))
+    dx, dy = gap_x + close_x * t, gap_y + close_y * t
+    return float((dx * dx + dy * dy) ** 0.5)

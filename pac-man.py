@@ -10,17 +10,9 @@ if __name__ == "__main__":
     # get data from the config file
     datas = ParseConfig().load_json
     data = MetaData(datas)
-
     # get the list of levels mazes as objects
 
     # maze of one level
-
     ren = GameLoop()
     ren.entry(data)
 
-
-# except Exception as e:
-#     err = ""
-#     for er in e.errors():
-#         err += str(er["loc"]) + ":" + er["msg"] + "\n"
-#     print(err)
