@@ -2,27 +2,27 @@
 
 from .parse_args import dataclass, Args
 import json
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from typing import List, Dict, Any
 
 
 class Level(BaseModel):
     """Describe the dimensions of one maze level."""
 
-    width: int = Field(gt=0, default=10)
-    height: int = Field(gt=0, default=10)
+    width: int = Field(strict=True, default=10)
+    height: int = Field(strict=True, default=15)
 
 
 class ValidJson(BaseModel):
     """Define validated configuration values and their defaults."""
 
     levels: List[Level] = Field(
-        default_factory=lambda: [Level(width=10, height=10) for _ in range(10)]
+        default_factory=lambda: [Level(width= x + 10, height= x + 15) for x in range(10)]
     )
-    player_lives: int = Field(gt=0, default=1, le=20)
-    pacgum_points: int = Field(gt=0, default=13)
-    supergum_points: int = Field(gt=0, default=37)
-    gost_points: int = Field(gt=0, default=42)
+    player_lives: int = Field(strict=True, default=6)
+    pacgum_points: int = Field(strict=True, default=13)
+    supergum_points: int = Field(strict=True, default=37)
+    gost_points: int = Field(strict=True, default=42)
 
 
 @dataclass
@@ -49,15 +49,21 @@ class ParseConfig:
     @property
     def load_json(self) -> Dict[str, Any]:
         """Validate configuration data and return it as a plain dictionary."""
-        defaults = ValidJson().model_dump()
         default_level = Level().model_dump()
+        defaults = ValidJson().model_dump()
+        valid_data = ValidJson.model_fields
+
         try:
             data = json.loads(self._clean_content)
+            ValidJson.model_validate(data)
         except json.JSONDecodeError:
             print("Warning: invalid config.json format, using default...")
             data = defaults
-
-        for key in ValidJson.model_fields:
+        except ValidationError as e:
+            print(e.errors()[0]["loc"][0], ":", e.errors()[0]["msg"])
+            data = defaults
+        
+        for key in valid_data:
 
             if key not in data:
                 print(f"Warning: '{key}' is missing, using default...")
@@ -115,5 +121,6 @@ class ParseConfig:
 
                 data["levels"][i] = {"width": width, "height": height}
         validated = ValidJson.model_validate(data)
-        # modeldump make the output of model validate (basemodel object) a dict
         return validated.model_dump()
+    
+        # modeldump make the output of model validate (basemodel object) a dict
