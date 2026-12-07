@@ -21,7 +21,7 @@ MOVES: dict[Move, tuple[int, int, str]] = {
 class Player:
     """Track a player's position, score, lives, and active power state."""
 
-    lives: int = 6
+    lives: int = 2
     positionx: int = 0
     positiony: int = 0
     position: Tuple[int, int] = (0, 0)

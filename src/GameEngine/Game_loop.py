@@ -31,7 +31,7 @@ class GameLoop:
         """Initialize the window, game systems, and starting state."""
         self.screen = Screen(1200, 740, "Pac man")
         self.ghosts: list[Ghost] = [Ghost(id=x) for x in range(4)]
-        self.screen_state = "MENU"
+        self.screen_state = "HIGHSCORES"
         self.menu = MainMenu(self.screen)
         self.instructions = Instructions(self.screen)
         self.pause_menu = PauseMenu(self.screen)
@@ -52,7 +52,7 @@ class GameLoop:
         self.level = 0
         self.freeze_until = 0        # > 0 during the pause after a death
         self.after_freeze: Literal["RESPOWN", "LOSE"] | None = None
-
+        self.old_action = "None"
     def key_to_move(self, event: Event) -> Move | None:
         """Translate an arrow or WASD key event into a movement direction."""
         if event.kind != "KEY":
@@ -143,9 +143,13 @@ class GameLoop:
         assert self.maze_render is not None
         self.maze_render.draw()
         self.pause_menu.draw()
-    def highscore_frame(self, events):
-        if self.high_scores.clicked(events) == "BACK":
+    def highscore_frame(self, events, data):
+        action = self.high_scores.clicked(events)
+        if action == "BACK":
             self.screen_state = "MENU"
+            return
+        elif action == "PLAY":
+            self.start_game(data)
             return
         self.high_scores.draw()
 
@@ -153,14 +157,19 @@ class GameLoop:
         """Game Over or Victory screen."""
         screen = self.victory if self.screen_state == "VICTORY" else (
             self.game_over)
-        action = screen.clicked(events)
+        # state = "NORMAL"
+        action = screen.clicked(events, self.old_action)
+        self.old_action = action
+        # print(action)
+        # state = "BUTTON"
         if action == "PLAY":
             self.start_game(data)
             return
         if action == "MENU":
             self.screen_state = "MENU"
             return
-        screen.draw(self.player.score if self.player else 0)
+
+        screen.draw(self.player.score if self.player else 0, action, events)
 
     def resume_game(self) -> None:
         """Leave the pause: push every timer forward by the paused time."""
@@ -406,7 +415,7 @@ class GameLoop:
         elif state in ("GAME_OVER", "VICTORY"):
             self.end_frame(events, data)
         elif state == "HIGHSCORES":
-            self.highscore_frame(events)
+            self.highscore_frame(events, data)
         elif state == "GAME":
             self.game_frame(events, data)
             if self.screen_state == "GAME" and self.maze_render is not None:

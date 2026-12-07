@@ -24,7 +24,7 @@ class MainMenu:
 
     def clicked(self, events: list[Event]) -> str | None:
         """PLAY / INSTRUCTIONS / HIGHSCORES / EXIT, or None."""
-        return self.buttons.clicked(events)
+        return self.buttons.clicked(events, state="NONE")
 
     def draw(self) -> None:
         """Draw the whole menu."""

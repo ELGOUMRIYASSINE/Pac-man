@@ -41,6 +41,7 @@ class Event:
     key: str = ""
     x: int = 0
     y: int = 0
+    unicode: str = ""
 
 
 # pygame key code -> our key name.
@@ -133,8 +134,19 @@ class Screen:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 events.append(Event("QUIT"))
-            elif event.type == pygame.KEYDOWN and event.key in KEY_NAMES:
-                events.append(Event("KEY", key=KEY_NAMES[event.key]))
+            elif event.type == pygame.KEYDOWN:
+                print(event.unicode)
+                if event.key in KEY_NAMES:
+                    events.append(Event("KEY",
+                                        key=KEY_NAMES[event.key],
+                                        unicode=event.unicode))
+                else:
+                    if event.key == pygame.K_BACKSPACE:
+                        events.append(Event("KEY", key="BACKSPACE"))
+                    else:
+                        events.append(Event("KEY",
+                                            key=event.key,
+                                            unicode=event.unicode))
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 x, y = event.pos
                 events.append(Event("CLICK", x=x, y=y))

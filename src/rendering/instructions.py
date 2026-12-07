@@ -27,7 +27,7 @@ class Instructions:
 
     def clicked(self, events: list[Event]) -> str | None:
         """BACK, or None."""
-        return self.buttons.clicked(events)
+        return self.buttons.clicked(events, state="NONE")
 
     def draw(self) -> None:
         """Title, then one line of text every 36 pixels."""

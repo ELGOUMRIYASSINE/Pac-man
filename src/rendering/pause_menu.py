@@ -29,7 +29,7 @@ class PauseMenu:
         for event in events:
             if event.kind == "KEY" and event.key in ("P", "ESCAPE"):
                 return "RESUME"
-        return self.buttons.clicked(events)
+        return self.buttons.clicked(events, state="NONE")
 
     def draw(self) -> None:
         """Draw the box. The game is drawn before, so it stays behind."""

@@ -19,21 +19,22 @@ class EndScreen:
         self.color = color
         cx = screen.width // 2
         self.buttons = ButtonList([
+            Button("ENTER YOUR NAME UPPER CASE", "INPUT", cx, 360, "INPUT"),
             Button("PLAY AGAIN", "PLAY", cx, 440),
             Button("MAIN MENU", "MENU", cx, 520),
         ])
 
-    def clicked(self, events: list[Event]) -> str | None:
+    def clicked(self, events: list[Event], state: str) -> str | None:
         """PLAY / MENU, or None."""
-        return self.buttons.clicked(events)
+        return self.buttons.clicked(events, state)
 
-    def draw(self, score: int) -> None:
+    def draw(self, score: int, state: str = "kk", events="NONE") -> None:
         """Draw the screen with the final score."""
         self.screen.clear()
         cx = self.screen.width // 2
         draw_text_centered(self.screen, self.title, cx, 180, self.color, 9)
         draw_text_centered(self.screen, f"SCORE {score}", cx, 300, WHITE, 4)
-        self.buttons.draw(self.screen)
+        self.buttons.draw(self.screen, state, events)
 
 
 def game_over_screen(screen: Screen) -> EndScreen:

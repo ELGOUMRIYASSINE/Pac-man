@@ -16,11 +16,12 @@ class Hightscores:
                 self.scores = json.load(file)
         self.center = screen.width // 2
         self.buttons = ButtonList([
-            Button("BACK", "BACK", screen.width // 2, 640)
+            Button("MENU", "BACK", screen.width // 2, 630),
+            Button("PLAY", "PLAY", screen.width // 2, 700)
         ])
-    def clicked(self, events):
+    def clicked(self, events, state="NONE"):
         "what is the action" 
-        return self.buttons.clicked(events)
+        return self.buttons.clicked(events, state)
     def draw(self):
         self.screen.clear()
         scale = 40
@@ -43,12 +44,10 @@ class Hightscores:
                 (255, 255, 255),
                 3
                 )
-            base  += scale
+            base += scale
             i += 1
+                
+            
         self.buttons.draw(self.screen)
-
-# gg = Screen(190, 89, "test")
-# test = Hightscores(gg)
-# test.draw()
 
 
