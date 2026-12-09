@@ -18,9 +18,9 @@ class GameLoop:
     """Run the game loop and coordinate its gameplay systems."""
 
     MOVE_DELAY = 200  # ms between player steps
-    GHOST_MOVE_DELAY = 300
+    GHOST_MOVE_DELAY = 300 # ms between ghost steps
     GHOST_RESPAWN_MS = 4000
-    DEATH_PAUSE_MS = 800  # freeze after a death: the player sees what happened
+    DEATH_PAUSE_MS = 1000  # freeze after a death: the player sees what happened
     # Sprites are 0.8 cell wide, so they visibly overlap at 0.5 cell. It must
     # stay below 1.0: sprites separated by a wall are always 1 cell apart.
     COLLISION_LIMIT = 0.5
@@ -31,7 +31,7 @@ class GameLoop:
         """Initialize the window, game systems, and starting state."""
         self.screen = Screen(1200, 740, "Pac man")
         self.ghosts: list[Ghost] = [Ghost(id=x) for x in range(4)]
-        self.screen_state = "HIGHSCORES"
+        self.screen_state = "MENU"
         self.menu = MainMenu(self.screen)
         self.instructions = Instructions(self.screen)
         self.pause_menu = PauseMenu(self.screen)

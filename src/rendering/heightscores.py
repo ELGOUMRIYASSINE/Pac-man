@@ -3,6 +3,7 @@ from .screen import Screen, Event, Color
 from .widgets import  ButtonList, Button
 import os
 import json
+from ..Highscore_system.get_highscore import HighScore
 
 YELLOW: Color = (255, 255, 0)
 GREY: Color = (150, 150, 150)

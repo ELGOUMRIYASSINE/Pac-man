@@ -1,6 +1,6 @@
 """Load, normalize, and validate the game's JSON configuration."""
 
-from .parse_args import dataclass, Args
+from .parse_args import dataclass, Args, Optional
 import json
 from pydantic import BaseModel, Field, ValidationError
 from typing import List, Dict, Any
@@ -17,7 +17,7 @@ class ValidJson(BaseModel):
     """Define validated configuration values and their defaults."""
 
     levels: List[Level] = Field(
-        default_factory=lambda: [Level(width= x + 10, height= x + 15) for x in range(10)]
+        default_factory=lambda: [Level(width=x + 10, height=x + 15) for x in range(10)]
     )
     player_lives: int = Field(strict=True, default=6)
     pacgum_points: int = Field(strict=True, default=13)
@@ -30,9 +30,11 @@ class ParseConfig:
     """Read configuration text and return its validated mapping."""
 
     @property
-    def _clean_content(self) -> str:
+    def _clean_content(self) -> Optional[str]:
         """Remove blank lines and whole-line comments from the JSON text."""
         content1 = Args().get_args
+        if content1 == None:
+            return None
         content = content1.split("\n")
         json_content = []
         for line in content:
@@ -51,33 +53,42 @@ class ParseConfig:
         """Validate configuration data and return it as a plain dictionary."""
         default_level = Level().model_dump()
         defaults = ValidJson().model_dump()
-        valid_data = ValidJson.model_fields
-
+        if self._clean_content == None:
+            return defaults
         try:
             data = json.loads(self._clean_content)
             ValidJson.model_validate(data)
         except json.JSONDecodeError:
-            print("Warning: invalid config.json format, using default...")
+            print("Warning: invalid json format, using default...")
             data = defaults
-        except ValidationError as e:
-            print(e.errors()[0]["loc"][0], ":", e.errors()[0]["msg"])
-            data = defaults
-        
-        for key in valid_data:
+        except ValidationError as er:
+            for e in er.errors():
+                print(e["loc"][0], ":", e["msg"])
+                if e["loc"][0] in [
+                    "player_lives",
+                    "pacgum_points",
+                    "supergum_points",
+                    "gost_points",
+                ]:
+                    data[e["loc"][0]] = defaults[e["loc"][0]]
+                elif e["loc"][0] == "levels":
+                    data[e["loc"][0]][e["loc"][1]][
+                        e["loc"][2]
+                    ] = defaults[e["loc"][0]][e["loc"][1]][
+                        e["loc"][2]
+                    ]
 
+        for key in defaults:
             if key not in data:
                 print(f"Warning: '{key}' is missing, using default...")
                 data[key] = defaults[key]
             elif key == "player_lives" and data[key] < 1:
                 print(
-                    "Warning: player_lives should be more "
-                    "than 0, using default..."
-                    )
+                    "Warning: player_lives should be more " "than 0, using default..."
+                )
                 data[key] = defaults[key]
             elif key not in ["highscore_file", "levels"] and data[key] < 1:
-                print(
-                    f"Warning: {key} -> {data[key]} invalid, using default..."
-                    )
+                print(f"Warning: {key} -> {data[key]} invalid, using default...")
                 data[key] = defaults[key]
 
         if not isinstance(data.get("levels"), list):
@@ -98,19 +109,20 @@ class ParseConfig:
                 width = level.get("width", None)
                 if not width:
                     width = 10
-                    print(f"Warning: levels[{i}].width is missing, "
-                          "using default...")
+                    print(f"Warning: levels[{i}].width is missing, " "using default...")
 
                 if width < 1 or width > 900:
-                    print(f"Warning: levels[{i}].width value invalid, "
-                          "using default...")
+                    print(
+                        f"Warning: levels[{i}].width value invalid, " "using default..."
+                    )
                     width = 10
 
                 height = level.get("height", None)
                 if not height:
                     height = 10
-                    print(f"Warning: levels[{i}].height is missing,"
-                          " using default...")
+                    print(
+                        f"Warning: levels[{i}].height is missing," " using default..."
+                    )
 
                 if height < 1 or height > 900:
                     print(
@@ -122,5 +134,4 @@ class ParseConfig:
                 data["levels"][i] = {"width": width, "height": height}
         validated = ValidJson.model_validate(data)
         return validated.model_dump()
-    
         # modeldump make the output of model validate (basemodel object) a dict
